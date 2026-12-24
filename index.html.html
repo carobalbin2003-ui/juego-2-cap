@@ -1,0 +1,1670 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Nuestra historia: especial navideño</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #090e1d;
+      color: #fff7ed;
+      touch-action: none;
+    }
+    canvas { display: block; cursor: grab; }
+    canvas:active { cursor: grabbing; }
+
+    #welcome-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 35%, #2b0d1b 0%, #111836 58%, #060913 100%);
+      cursor: pointer;
+    }
+    .welcome-stage {
+      text-align: center;
+      max-width: 540px;
+      width: 100%;
+      padding: 36px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 22px;
+    }
+    .gift-trigger {
+      position: relative;
+      width: 132px;
+      height: 132px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .gift-trigger:not(.opened):hover { transform: scale(1.06) rotate(-2deg); }
+    .gift-box {
+      position: relative;
+      width: 108px;
+      height: 86px;
+      margin-top: 26px;
+      border-radius: 10px;
+      background: linear-gradient(145deg, #ef4444, #991b1b);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65), 0 0 28px rgba(244, 63, 94, 0.35);
+      border: 2px solid #fca5a5;
+    }
+    .gift-box::before {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 20px;
+      transform: translateX(-50%);
+      background: linear-gradient(180deg, #fef08a, #eab308);
+    }
+    .gift-lid {
+      position: absolute;
+      left: -8px;
+      right: -8px;
+      top: -22px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(145deg, #f87171, #b91c1c);
+      border: 2px solid #fde68a;
+      transform-origin: left bottom;
+      transition: transform 0.65s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.45s ease;
+    }
+    .gift-lid::before {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: -16px;
+      width: 34px;
+      height: 18px;
+      transform: translateX(-50%);
+      border-radius: 999px;
+      border: 5px solid #fde047;
+    }
+    .gift-trigger.opened .gift-lid {
+      transform: translate(-28px, -58px) rotate(-38deg);
+      opacity: 0.15;
+    }
+    .gift-trigger.opened .gift-box {
+      transform: scale(0.92);
+      filter: brightness(1.25);
+    }
+
+    .neon-title {
+      margin: 0;
+      font-size: clamp(24px, 5.4vw, 40px);
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      line-height: 1.2;
+      color: #fff7ed;
+      opacity: 0;
+      transform: translateY(14px) scale(0.96);
+      transition: opacity 0.55s ease, transform 0.55s ease;
+      animation: neonFlicker 2.6s infinite alternate;
+    }
+    .neon-title.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    @keyframes neonFlicker {
+      0%, 18%, 22%, 62%, 65%, 100% {
+        text-shadow:
+          0 0 8px #ff2a5f,
+          0 0 18px #ff2a5f,
+          0 0 36px #fbbf24,
+          0 0 54px #22d3ee;
+      }
+      20%, 63% {
+        text-shadow:
+          0 0 4px #ff2a5f,
+          0 0 10px #4ade80;
+      }
+    }
+    .welcome-hint {
+      margin: 0;
+      font-size: 14px;
+      color: #fde68a;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+    .welcome-enter-btn {
+      display: none;
+      padding: 12px 26px;
+      border-radius: 999px;
+      border: 2px solid #fde047;
+      background: rgba(153, 27, 27, 0.92);
+      color: #fffbeb;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(251, 191, 36, 0.45);
+    }
+    .welcome-enter-btn.show { display: inline-block; }
+
+    #hud {
+      position: fixed;
+      top: calc(10px + env(safe-area-inset-top));
+      left: calc(10px + env(safe-area-inset-left));
+      z-index: 10;
+      background: rgba(15, 20, 36, 0.88);
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      max-width: min(370px, calc(100vw - 140px));
+      font-size: 12.2px;
+      line-height: 1.45;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+    }
+    #hud b { color: #fde68a; }
+    .hud-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 3px; }
+    .warn { color: #fca5a5; font-weight: 700; }
+    .ok { color: #86efac; font-weight: 700; }
+    .paused-tag { color: #7dd3fc; font-weight: 800; margin-left: 6px; }
+    #controls { font-size: 10.6px; color: #fed7aa; margin-top: 5px; }
+
+    #kitten-arrow-hud {
+      position: fixed;
+      top: calc(12px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 23;
+      background: rgba(127, 29, 29, 0.96);
+      border: 2px solid #fde047;
+      color: #fffbeb;
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      display: none;
+      pointer-events: none;
+      box-shadow: 0 0 22px rgba(239, 68, 68, 0.6);
+    }
+
+    #gust-banner {
+      position: fixed;
+      top: calc(52px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 22;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1.5px solid #7dd3fc;
+      color: #e0f2fe;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      display: none;
+      pointer-events: none;
+    }
+
+    #toast {
+      position: fixed;
+      top: calc(90px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 25;
+      background: rgba(24, 18, 36, 0.96);
+      color: #fef3c7;
+      border: 1px solid #f59e0b;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      max-width: calc(100vw - 28px);
+      text-align: center;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    #top-actions {
+      position: fixed;
+      top: calc(10px + env(safe-area-inset-top));
+      right: calc(10px + env(safe-area-inset-right));
+      z-index: 12;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .mini-btn {
+      padding: 7px 11px;
+      border-radius: 10px;
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      background: rgba(15, 20, 36, 0.88);
+      color: #fef3c7;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mini-btn.active { background: #0284c7; color: #fff; border-color: #bae6fd; }
+    .mini-btn.music-on { background: #991b1b; color: #fef08a; border-color: #fde047; }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(9, 12, 24, 0.84);
+      z-index: 30;
+      padding: 14px;
+      touch-action: auto;
+    }
+    .card {
+      background: #fffaf5;
+      color: #291d18;
+      border-radius: 14px;
+      max-width: 520px;
+      width: 100%;
+      max-height: 88dvh;
+      overflow-y: auto;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.55);
+      border: 2px solid #dc2626;
+    }
+    .card-hdr {
+      background: linear-gradient(90deg, #991b1b, #b45309);
+      color: #fffbeb;
+      padding: 12px 16px;
+      font-weight: 800;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+    .card-body { padding: 15px 16px 18px; display: flex; flex-direction: column; gap: 11px; }
+    .picker-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .opt-btn {
+      border: 2px solid #cbd5e1;
+      background: #fff;
+      color: #1e293b;
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .opt-btn.selected { border-color: #dc2626; background: #fee2e2; color: #7f1d1d; }
+    button.primary-btn {
+      padding: 12px 14px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      background: #dc2626;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      text-align: left;
+    }
+    button.primary-btn:hover { background: #b91c1c; }
+    button.secondary-btn {
+      padding: 10px 14px;
+      border: 1px solid #d97706;
+      border-radius: 10px;
+      cursor: pointer;
+      background: #fef3c7;
+      color: #451a03;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+    }
+    .postcard {
+      background: linear-gradient(160deg, #fffdf9 0%, #fef2f2 100%);
+      border: 2px dashed #e11d48;
+      border-radius: 12px;
+      padding: 16px;
+      font-family: Georgia, 'Times New Roman', serif;
+      color: #4c0519;
+      line-height: 1.65;
+      white-space: pre-line;
+    }
+    .postcard h3 { margin: 0 0 8px; color: #9f1239; font-size: 17px; }
+    .meta { font-size: 12.5px; color: #57453b; }
+
+    #touch-ui { position: fixed; inset: 0; pointer-events: none; z-index: 15; display: none; }
+    #joystick-zone {
+      position: fixed;
+      left: calc(18px + env(safe-area-inset-left));
+      bottom: calc(18px + env(safe-area-inset-bottom));
+      width: 126px;
+      height: 126px;
+      border-radius: 50%;
+      background: rgba(20, 28, 48, 0.65);
+      border: 2px solid rgba(251, 191, 36, 0.72);
+      pointer-events: auto;
+      touch-action: none;
+    }
+    #joystick-knob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 52px;
+      height: 52px;
+      margin-left: -26px;
+      margin-top: -26px;
+      border-radius: 50%;
+      background: rgba(239, 68, 68, 0.95);
+      border: 2px solid #fffbeb;
+      pointer-events: none;
+    }
+    .touch-move-btns {
+      position: fixed;
+      right: calc(18px + env(safe-area-inset-right));
+      bottom: calc(22px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: none;
+    }
+    .move-pill {
+      pointer-events: auto;
+      touch-action: none;
+      padding: 10px 15px;
+      border-radius: 999px;
+      border: 2px solid #fffbeb;
+      background: rgba(217, 119, 6, 0.94);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .move-pill.active { background: #fde68a; color: #291d18; }
+    .move-pill.jump { background: rgba(14, 165, 233, 0.94); }
+    body.desktop-mode #touch-ui { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <div id="welcome-screen">
+    <div class="welcome-stage">
+      <div id="gift-trigger" class="gift-trigger" aria-label="Abrir regalo">
+        <div class="gift-lid"></div>
+        <div class="gift-box"></div>
+      </div>
+      <h1 id="neon-title" class="neon-title">Nuestra historia: especial navideño</h1>
+      <p id="welcome-hint" class="welcome-hint">Tocá el regalo para abrirlo</p>
+      <button id="btn-enter-setup" class="welcome-enter-btn" type="button">Continuar</button>
+    </div>
+  </div>
+
+  <div id="setup-overlay" class="overlay" style="display:none;">
+    <div class="card">
+      <div class="card-hdr"><span>Plaza Navideña · Preparativos</span><span>2026</span></div>
+      <div class="card-body">
+        <div class="meta">Elegí personaje y dificultad:</div>
+        <div class="picker-grid">
+          <button id="pick-malek" class="opt-btn selected" type="button">Jugar como Malek</button>
+          <button id="pick-judas" class="opt-btn" type="button">Jugar como Judas</button>
+        </div>
+        <div class="picker-grid">
+          <button id="pick-normal" class="opt-btn selected" type="button">Normal (95s)</button>
+          <button id="pick-hard" class="opt-btn" type="button">Difícil (70s + ráfagas)</button>
+        </div>
+        <button id="btn-start-xmas" class="primary-btn" type="button" style="text-align:center;">
+          ¡Empezar el rescate navideño!
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-overlay" class="overlay" style="display:none;">
+    <div class="card">
+      <div class="card-hdr">
+        <span id="modal-title">Tarjeta</span>
+        <button id="btn-close-modal" class="mini-btn" type="button" style="padding:3px 9px;">✕</button>
+      </div>
+      <div class="card-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="kitten-arrow-hud">➔ ¡Seguí a Kitten y recuperá el regalo!</div>
+  <div id="gust-banner">¡Ráfaga de nieve! Te empuja un poco</div>
+  <div id="toast"></div>
+
+  <div id="hud" style="display:none;">
+    <div><b>Jugador:</b> <span id="hud-role">Malek</span> · <span id="hud-mode">Normal</span></div>
+    <div class="hud-row">
+      <span>Tiempo: <b id="hud-time">95s</b><span id="hud-paused" class="paused-tag" style="display:none;">PAUSA</span></span>
+      <span>Regalos: <b id="hud-gifts">0/10</b></span>
+      <span>Luces: <b id="hud-lights">0/3</b></span>
+    </div>
+    <div id="hud-mission" style="margin-top:4px;color:#fecdd3;">Ronda 1: Juntá 10 regalos (¡atento a Kitten!)</div>
+    <div id="controls">Clic/toque en regalos, Kitten y luces · WASD · Shift · Espacio · P Patinar</div>
+  </div>
+
+  <div id="top-actions">
+    <button id="btn-music" class="mini-btn music-on" type="button">Música: ON</button>
+    <button id="btn-skate" class="mini-btn" type="button">Patinar: OFF</button>
+    <button id="btn-cards" class="mini-btn" type="button">Tarjetas (0/3)</button>
+    <button id="btn-retry" class="mini-btn" type="button">Reiniciar</button>
+  </div>
+
+  <div id="touch-ui">
+    <div id="joystick-zone"><div id="joystick-knob"></div></div>
+    <div class="touch-move-btns">
+      <button id="btn-sprint" class="move-pill" type="button">Correr</button>
+      <button id="btn-jump" class="move-pill jump" type="button">Saltar</button>
+    </div>
+  </div>
+
+  <script>
+    // Loop navideño estilo Foquitos (sin voz) + soporte opcional para ./foquitos.mp3 local
+    const XmasAudio = (() => {
+      const FREQ = {
+        C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88,
+        C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00
+      };
+      const LOOP_STEPS = [
+        ['E5', 'C4'], [null, null], ['G5', null], ['E5', 'G4'],
+        ['A5', 'A4'], ['G5', null], ['E5', 'C4'], ['D5', null],
+        ['C5', 'F4'], ['D5', null], ['E5', 'G4'], ['G5', null],
+        ['A5', 'C4'], ['G5', null], ['E5', 'G4'], ['D5', null]
+      ];
+      let ctx = null, master = null, enabled = true, playing = false, timer = null, step = 0;
+      let fileAudio = null, useFileAudio = false, fileChecked = false;
+
+      function checkLocalFile() {
+        if (fileChecked) return;
+        fileChecked = true;
+        const a = new Audio('./foquitos.mp3');
+        a.loop = true;
+        a.volume = 0.35;
+        a.addEventListener('canplaythrough', () => {
+          fileAudio = a;
+          useFileAudio = true;
+          if (playing && enabled) {
+            stopSynth();
+            fileAudio.play().catch(() => {});
+          }
+        }, { once: true });
+        a.addEventListener('error', () => { useFileAudio = false; }, { once: true });
+        a.load();
+      }
+
+      function ensureCtx() {
+        if (ctx) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        ctx = new AudioCtx();
+        master = ctx.createGain();
+        master.gain.value = enabled ? 0.18 : 0.0001;
+        master.connect(ctx.destination);
+      }
+
+      function playTone(freq, dur, type = 'triangle', vol = 0.32, delay = 0) {
+        if (!ctx || !master || !enabled || useFileAudio) return;
+        const now = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(vol, now + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + Math.max(0.06, dur));
+        osc.connect(gain);
+        gain.connect(master);
+        osc.start(now);
+        osc.stop(now + dur + 0.03);
+      }
+
+      function playKick(delay = 0) {
+        if (!ctx || !master || !enabled || useFileAudio) return;
+        const now = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(135, now);
+        osc.frequency.exponentialRampToValueAtTime(42, now + 0.11);
+        gain.gain.setValueAtTime(0.45, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
+        osc.connect(gain);
+        gain.connect(master);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      }
+
+      function stopSynth() {
+        clearTimeout(timer);
+        timer = null;
+      }
+
+      function tick() {
+        if (!playing || !enabled || useFileAudio) return;
+        const [lead, bass] = LOOP_STEPS[step % LOOP_STEPS.length];
+        if (step % 4 === 0) playKick(0);
+        if (lead) playTone(FREQ[lead], 0.18, 'square', 0.13, 0);
+        if (bass) playTone(FREQ[bass] * 0.5, 0.24, 'triangle', 0.26, 0);
+        step++;
+        timer = setTimeout(tick, 175);
+      }
+
+      function start() {
+        checkLocalFile();
+        playing = true;
+        if (useFileAudio && fileAudio) {
+          if (enabled) fileAudio.play().catch(() => {});
+          return;
+        }
+        ensureCtx();
+        if (!ctx) return;
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        if (!timer && enabled) tick();
+      }
+
+      function toggle() {
+        enabled = !enabled;
+        if (useFileAudio && fileAudio) {
+          if (enabled) fileAudio.play().catch(() => {});
+          else fileAudio.pause();
+          return enabled;
+        }
+        ensureCtx();
+        if (master && ctx) {
+          master.gain.setTargetAtTime(enabled ? 0.18 : 0.0001, ctx.currentTime, 0.04);
+        }
+        if (enabled && playing && !timer) tick();
+        return enabled;
+      }
+
+      function sfx(kind) {
+        ensureCtx();
+        if (!ctx || !enabled) return;
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        const prevFile = useFileAudio;
+        useFileAudio = false;
+        if (kind === 'open') {
+          playTone(FREQ.C5, 0.25, 'triangle', 0.4, 0);
+          playTone(FREQ.E5, 0.25, 'triangle', 0.4, 0.08);
+          playTone(FREQ.G5, 0.45, 'triangle', 0.45, 0.16);
+        } else if (kind === 'gift') {
+          playTone(FREQ.G5, 0.2, 'triangle', 0.35, 0);
+          playTone(FREQ.A5, 0.3, 'triangle', 0.35, 0.07);
+        } else if (kind === 'light') {
+          playTone(FREQ.E5, 0.25, 'triangle', 0.4, 0);
+          playTone(FREQ.A5, 0.4, 'triangle', 0.45, 0.1);
+        }
+        useFileAudio = prevFile;
+      }
+
+      return { start, toggle, sfx };
+    })();
+
+    const PREGUNTAS_FINALES = [
+      {
+        q: '¡Pregunta número uno!\n¿En qué año nos conocimos?',
+        options: ['A. 2015', 'B. 2016', 'C. 2017'],
+        correct: 2
+      },
+      {
+        q: '¡Pregunta número dos!\n¿En qué lugar de estos no tuvimos una cita?',
+        options: ['A. Parque de diversiones', 'B. Acuario', 'C. Observatorio', 'D. Zoo'],
+        correct: 3
+      },
+      {
+        q: '¡Pregunta número tres!\n¿Cuáles son las iniciales de nuestros gatos?',
+        options: ['A. S, K, T.', 'B. K, E, S.', 'C. T, A, K.', 'D. K, S, M.', 'E. T, K, O.'],
+        correct: 0
+      }
+    ];
+
+    const TARJETAS_NAVIDAD = [
+      {
+        id: 'kitten',
+        title: 'Tarjeta número 1',
+        body: 'Hola pequeñito, ¡bienvenido al especial navideño de nuestro juego!. Quería aprovechar a recordarte lo feliz que soy a tu lado y de pasar un día tan especial como hoy contigo, definitivamente, lo haría todos los años de mi vida hasta el último.'
+      },
+      {
+        id: 'gifts',
+        title: 'Tarjeta número dos',
+        body: '¡Tienes la segunda tarjeta!, felicidades.\nVas muy bien, mi niño.\nEstos días, me he sorprendido pensando en ti en cualquier momento, tu imagen viene a mi cabeza cada vez que veo algo interesante que me gustaría compartir contigo, cada vez que veo algo que podría gustarte y cada vez que escucho algo que me recuerda un poco a ti, cómo si no pudieras dejar de estar en todas partes, cómo si yo no pudiera dejar de, inconscientemente llevarte conmigo a todos lados.\nFeliz navidad, al chico que ocupa cada espacio de mi mente.'
+      },
+      {
+        id: 'star',
+        title: 'Tarjeta número tres',
+        body: '¡Llegamos al final!\nYa casi estamos, lo siguiente es una pequeña ronda de preguntas para recordar un poco la gran historia que tenemos y el recorrido que hemos hecho a través de los años. Casi diez, cada vez más cerca de los diez y espero, pasar otra década a tu lado.'
+      }
+    ];
+
+    const state = {
+      phase: 'welcome',
+      role: 'malek',
+      difficulty: 'normal',
+      timeLeft: 95,
+      timerPaused: false,
+      giftsCollected: 0,
+      totalGifts: 10,
+      kittenStolen: false,
+      kittenRecovered: false,
+      unlockedCards: new Set(),
+      litLights: [false, false, false],
+      triviaIdx: 0,
+      gustTimer: 0,
+      gustCooldown: 9.5,
+      gustDir: { x: 1, z: 0.4 },
+      sprint: false,
+      skateMode: false
+    };
+
+    const hasTouch = () => ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+    function syncInputMode() {
+      const desktopOnly = !hasTouch() && window.matchMedia('(pointer: fine)').matches && window.innerWidth >= 900;
+      document.body.classList.toggle('desktop-mode', desktopOnly);
+      if (state.phase === 'gifts' || state.phase === 'trivia' || state.phase === 'done') {
+        document.getElementById('touch-ui').style.display = desktopOnly ? 'none' : 'block';
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg, ms = 2500) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+    }
+
+    function setTimerPaused(paused) {
+      state.timerPaused = paused;
+      document.getElementById('hud-paused').style.display = paused ? 'inline' : 'none';
+    }
+
+    function openModal(title, html, onClose = null, pauseTime = true) {
+      if (pauseTime) setTimerPaused(true);
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = html;
+      document.getElementById('modal-overlay').style.display = 'flex';
+      document.getElementById('btn-close-modal').onclick = () => {
+        closeModal(pauseTime);
+        if (onClose) onClose();
+      };
+    }
+    function closeModal(unpause = true) {
+      document.getElementById('modal-overlay').style.display = 'none';
+      if (unpause) setTimerPaused(false);
+    }
+
+    const btnMusic = document.getElementById('btn-music');
+    btnMusic.addEventListener('click', () => {
+      const on = XmasAudio.toggle();
+      btnMusic.textContent = on ? 'Música: ON' : 'Música: OFF';
+      btnMusic.classList.toggle('music-on', on);
+      showToast(on ? 'Música activada' : 'Música silenciada', 1500);
+    });
+
+    function toggleSkateMode() {
+      state.skateMode = !state.skateMode;
+      const btn = document.getElementById('btn-skate');
+      btn.textContent = state.skateMode ? 'Patinar: ON' : 'Patinar: OFF';
+      btn.classList.toggle('active', state.skateMode);
+      showToast(state.skateMode ? 'Modo patinaje activado' : 'Modo caminata normal', 1600);
+    }
+    document.getElementById('btn-skate').addEventListener('click', toggleSkateMode);
+
+    function unlockCard(id, autoOpen = true, onAfterClose = null) {
+      const isNew = !state.unlockedCards.has(id);
+      state.unlockedCards.add(id);
+      document.getElementById('btn-cards').textContent = `Tarjetas (${state.unlockedCards.size}/3)`;
+      const card = TARJETAS_NAVIDAD.find((c) => c.id === id);
+      if (isNew && autoOpen && card) {
+        openModal(
+          card.title,
+          `<div class="postcard"><h3>${card.title}</h3><p>${card.body}</p></div>
+           <button id="btn-card-continue" class="secondary-btn" type="button">Continuar (tiempo pausado)</button>`,
+          onAfterClose,
+          true
+        );
+        document.getElementById('btn-card-continue').onclick = () => {
+          closeModal(true);
+          if (onAfterClose) onAfterClose();
+        };
+      } else if (onAfterClose) {
+        onAfterClose();
+      }
+    }
+
+    function openCardsGallery() {
+      const items = TARJETAS_NAVIDAD.map((c) => {
+        if (!state.unlockedCards.has(c.id)) {
+          return `<div class="postcard" style="opacity:0.6;border-style:solid;"><h3>${c.title}</h3><p class="meta">Bloqueada — completá el hito correspondiente para leerla.</p></div>`;
+        }
+        return `<div class="postcard"><h3>${c.title}</h3><p>${c.body}</p></div>`;
+      }).join('');
+      openModal('Tarjetas de Navidad · Tiempo pausado', items, null, true);
+    }
+    document.getElementById('btn-cards').addEventListener('click', openCardsGallery);
+
+    function restartOnWrongAnswer(msg = 'Respuesta incorrecta. ¡El juego se reinicia!') {
+      closeModal(true);
+      startGame();
+      showToast(msg, 2800);
+    }
+
+    function showGameOverModal(reason) {
+      state.phase = 'gameover';
+      updateHUD();
+      openModal(
+        'Fin del juego',
+        `<p style="margin:0;font-weight:700;">${reason}</p>
+         <button id="btn-restart-game" class="primary-btn" type="button" style="text-align:center;">Reiniciar juego</button>`,
+        startGame,
+        true
+      );
+      document.getElementById('btn-restart-game').onclick = startGame;
+    }
+
+    function askFinalQuestion(idx) {
+      const item = PREGUNTAS_FINALES[idx];
+      const btns = item.options
+        .map((opt, i) => `<button class="primary-btn" data-opt="${i}" type="button">${opt}</button>`)
+        .join('');
+      openModal(
+        `Luz ${idx + 1}/3 · Pregunta final`,
+        `<p style="margin:0;font-weight:700;white-space:pre-line;">${item.q}</p>${btns}`,
+        () => restartOnWrongAnswer('Cerraste la pregunta sin responder. ¡El juego se reinicia!'),
+        true
+      );
+      document.querySelectorAll('#modal-body [data-opt]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const picked = Number(btn.getAttribute('data-opt'));
+          if (picked === item.correct) {
+            state.litLights[idx] = true;
+            if (window.__setLightLit) window.__setLightLit(idx);
+            XmasAudio.sfx('light');
+            updateHUD();
+            closeModal(true);
+            state.triviaIdx = idx + 1;
+            if (state.triviaIdx >= PREGUNTAS_FINALES.length) {
+              state.phase = 'done';
+              if (window.__igniteStar) window.__igniteStar();
+              updateHUD();
+              openModal(
+                '¡Felicitaciones!',
+                `<div class="postcard"><h3>¡Las 3 luces rojas encendidas!</h3><p>Respondiste las 3 preguntas de nuestra historia. ¡Feliz Navidad, amor!</p></div>
+                 <button id="btn-done-ok" class="secondary-btn" type="button">Seguir en la plaza</button>`,
+                null,
+                true
+              );
+              document.getElementById('btn-done-ok').onclick = () => closeModal(true);
+            } else {
+              showToast(`¡Luz roja ${idx + 1}/3 encendida! Tocá la siguiente luz blanca.`, 2400);
+            }
+          } else {
+            restartOnWrongAnswer('Esa respuesta no era correcta. ¡El juego se reinició!');
+          }
+        });
+      });
+    }
+
+    function updateHUD() {
+      document.getElementById('hud-role').textContent = state.role === 'judas' ? 'Judas' : 'Malek';
+      document.getElementById('hud-mode').textContent = state.difficulty === 'hard' ? 'Difícil' : 'Normal';
+      const tEl = document.getElementById('hud-time');
+      tEl.textContent = Math.max(0, Math.ceil(state.timeLeft)) + 's';
+      tEl.className = state.timeLeft <= 15 && state.phase !== 'done' ? 'warn' : '';
+      document.getElementById('hud-gifts').textContent = `${state.giftsCollected}/${state.totalGifts}`;
+      const litCount = state.litLights.filter(Boolean).length;
+      document.getElementById('hud-lights').textContent = `${litCount}/3`;
+      const mustChase = state.kittenStolen && !state.kittenRecovered;
+      document.getElementById('kitten-arrow-hud').style.display = mustChase ? 'block' : 'none';
+      const mEl = document.getElementById('hud-mission');
+      if (mustChase) {
+        mEl.innerHTML = '<span class="warn">¡OBLIGATORIO! Seguí la flecha y atrapá a Kitten para recuperar el regalo.</span>';
+      } else if (state.phase === 'gifts') {
+        mEl.textContent = 'Ronda 1: Juntá 10 regalos esquivando las ráfagas.';
+      } else if (state.phase === 'trivia') {
+        mEl.innerHTML = '<span class="ok">Ronda 2: Tocá las 3 luces circulares blancas del árbol.</span>';
+      } else if (state.phase === 'done') {
+        mEl.innerHTML = '<span class="ok">¡Árbol encendido! Feliz Navidad.</span>';
+      }
+    }
+
+    function onLightClicked(idx) {
+      if (state.kittenStolen && !state.kittenRecovered) {
+        showToast('¡Primero tenés que recuperar el regalo de Kitten!', 2000);
+        return;
+      }
+      if (state.phase !== 'trivia') {
+        showToast('Primero terminá de juntar los 10 regalos.', 2000);
+        return;
+      }
+      if (idx !== state.triviaIdx) {
+        showToast(`Tocá la luz circular blanca número ${state.triviaIdx + 1}.`, 2000);
+        return;
+      }
+      if (state.litLights[idx]) {
+        showToast('Esa luz ya está roja.', 1500);
+        return;
+      }
+      askFinalQuestion(idx);
+    }
+
+    let giftOpened = false;
+    document.getElementById('welcome-screen').addEventListener('click', (e) => {
+      XmasAudio.start();
+      if (e.target.id === 'btn-enter-setup' || giftOpened) return;
+      giftOpened = true;
+      XmasAudio.sfx('open');
+      document.getElementById('gift-trigger').classList.add('opened');
+      document.getElementById('welcome-hint').style.display = 'none';
+      setTimeout(() => {
+        document.getElementById('neon-title').classList.add('visible');
+        document.getElementById('btn-enter-setup').classList.add('show');
+      }, 360);
+    });
+    document.getElementById('btn-enter-setup').addEventListener('click', () => {
+      XmasAudio.start();
+      document.getElementById('welcome-screen').style.display = 'none';
+      document.getElementById('setup-overlay').style.display = 'flex';
+      state.phase = 'setup';
+    });
+
+    document.getElementById('pick-malek').addEventListener('click', () => {
+      state.role = 'malek';
+      document.getElementById('pick-malek').classList.add('selected');
+      document.getElementById('pick-judas').classList.remove('selected');
+    });
+    document.getElementById('pick-judas').addEventListener('click', () => {
+      state.role = 'judas';
+      document.getElementById('pick-judas').classList.add('selected');
+      document.getElementById('pick-malek').classList.remove('selected');
+    });
+    document.getElementById('pick-normal').addEventListener('click', () => {
+      state.difficulty = 'normal';
+      document.getElementById('pick-normal').classList.add('selected');
+      document.getElementById('pick-hard').classList.remove('selected');
+    });
+    document.getElementById('pick-hard').addEventListener('click', () => {
+      state.difficulty = 'hard';
+      document.getElementById('pick-hard').classList.add('selected');
+      document.getElementById('pick-normal').classList.remove('selected');
+    });
+
+    function startGame() {
+      XmasAudio.start();
+      closeModal(true);
+      document.getElementById('setup-overlay').style.display = 'none';
+      document.getElementById('hud').style.display = 'block';
+      document.getElementById('top-actions').style.display = 'flex';
+      state.timeLeft = state.difficulty === 'hard' ? 70 : 95;
+      state.timerPaused = false;
+      state.giftsCollected = 0;
+      state.kittenStolen = false;
+      state.kittenRecovered = false;
+      state.unlockedCards.clear();
+      state.litLights = [false, false, false];
+      state.triviaIdx = 0;
+      state.gustTimer = 0;
+      state.gustCooldown = state.difficulty === 'hard' ? 6.5 : 10;
+      state.phase = 'gifts';
+      document.getElementById('btn-cards').textContent = 'Tarjetas (0/3)';
+      if (window.__resetXmasScene) window.__resetXmasScene();
+      updateHUD();
+      syncInputMode();
+      showToast('¡A juntar los 10 regalos en la plaza!', 2200);
+    }
+    document.getElementById('btn-start-xmas').addEventListener('click', startGame);
+    document.getElementById('btn-retry').addEventListener('click', startGame);
+
+    const THREE_SOURCES = [
+      './three.min.js',
+      'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
+      'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js',
+      'https://unpkg.com/three@0.128.0/build/three.min.js'
+    ];
+    function loadThree(i, done) {
+      if (window.THREE) return done();
+      if (i >= THREE_SOURCES.length) return;
+      const s = document.createElement('script');
+      s.src = THREE_SOURCES[i];
+      s.onload = () => window.THREE ? done() : loadThree(i + 1, done);
+      s.onerror = () => loadThree(i + 1, done);
+      document.head.appendChild(s);
+    }
+
+    function lerpAngle(a, b, t) {
+      let diff = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
+      if (diff < -Math.PI) diff += Math.PI * 2;
+      return a + diff * t;
+    }
+
+    function toTex(THREE, c, rx = 1, ry = 1) {
+      const t = new THREE.CanvasTexture(c);
+      t.magFilter = THREE.NearestFilter;
+      t.minFilter = THREE.NearestFilter;
+      t.wrapS = THREE.RepeatWrapping;
+      t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(rx, ry);
+      return t;
+    }
+
+    function makeNameSignSprite(THREE, label, bgColor = 'rgba(15, 23, 42, 0.88)', borderColor = '#fde047') {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 64;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(8, 8, 240, 48);
+      ctx.strokeStyle = borderColor;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(8, 8, 240, 48);
+      ctx.fillStyle = '#fffbeb';
+      ctx.font = 'bold 30px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, 128, 33);
+      const tex = new THREE.CanvasTexture(c);
+      tex.minFilter = THREE.LinearFilter;
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(2.3, 0.58, 1);
+      sprite.position.set(0, 2.75, 0);
+      return sprite;
+    }
+
+    function makeParkGrassSnowTex(THREE, rx = 24, rz = 24) {
+      const c = document.createElement('canvas'); c.width = 32; c.height = 32;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#2d4c2b'; ctx.fillRect(0, 0, 32, 32);
+      const grassShades = ['#365c32', '#264225', '#3e6939', '#2a4a29'];
+      for (let i = 0; i < 120; i++) {
+        ctx.fillStyle = grassShades[i % grassShades.length];
+        ctx.fillRect((i * 7) % 32, (i * 11) % 32, 2, 2);
+      }
+      ctx.fillStyle = '#dbe4ee';
+      [[2, 2, 7, 5], [14, 1, 6, 4], [24, 5, 6, 6], [6, 13, 8, 5], [18, 12, 7, 6], [1, 23, 9, 5], [15, 24, 8, 6]].forEach(([x, y, w, h]) => {
+        ctx.fillRect(x, y, w, h);
+      });
+      return toTex(THREE, c, rx, rz);
+    }
+
+    function makeSnowDirtMats(THREE) {
+      const top = document.createElement('canvas'); top.width = 16; top.height = 16;
+      const tc = top.getContext('2d');
+      tc.fillStyle = '#335530'; tc.fillRect(0, 0, 16, 16);
+      tc.fillStyle = '#dce6f0'; tc.fillRect(0, 0, 10, 8); tc.fillRect(6, 5, 10, 11);
+      const side = document.createElement('canvas'); side.width = 16; side.height = 16;
+      const sc = side.getContext('2d');
+      sc.fillStyle = '#6b4c35'; sc.fillRect(0, 0, 16, 16);
+      sc.fillStyle = '#e2e8f0'; sc.fillRect(0, 0, 16, 3);
+      const mTop = new THREE.MeshStandardMaterial({ map: toTex(THREE, top), roughness: 0.92 });
+      const mSide = new THREE.MeshStandardMaterial({ map: toTex(THREE, side), roughness: 0.92 });
+      return [mSide, mSide, mTop, mSide, mSide, mSide];
+    }
+
+    function makeCobbleTex(THREE, rx = 1, rz = 1) {
+      const c = document.createElement('canvas'); c.width = 16; c.height = 16;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#526071'; ctx.fillRect(0, 0, 16, 16);
+      ctx.fillStyle = '#3f4a59'; ctx.fillRect(0, 0, 7, 5); ctx.fillRect(9, 6, 7, 5);
+      return toTex(THREE, c, rx, rz);
+    }
+
+    function makeIceTex(THREE) {
+      const c = document.createElement('canvas'); c.width = 16; c.height = 16;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#38bdf8'; ctx.fillRect(0, 0, 16, 16);
+      ctx.fillStyle = '#bae6fd'; ctx.fillRect(1, 1, 6, 5); ctx.fillRect(9, 8, 6, 6);
+      return toTex(THREE, c, 6, 4);
+    }
+
+    function makeCandyStripeTex(THREE) {
+      const c = document.createElement('canvas'); c.width = 16; c.height = 16;
+      const ctx = c.getContext('2d');
+      for (let y = 0; y < 16; y += 4) { ctx.fillStyle = (y / 4) % 2 === 0 ? '#dc2626' : '#f8fafc'; ctx.fillRect(0, y, 16, 4); }
+      return toTex(THREE, c, 1, 1);
+    }
+
+    function makeGingerWallTex(THREE) {
+      const c = document.createElement('canvas'); c.width = 16; c.height = 16;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#92400e'; ctx.fillRect(0, 0, 16, 16);
+      ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 0, 16, 2); ctx.fillRect(0, 14, 16, 2);
+      return toTex(THREE, c, 1, 1);
+    }
+
+    function drawReindeerSweater(baseColor, accentColor) {
+      const c = document.createElement('canvas'); c.width = 16; c.height = 16;
+      const f = c.getContext('2d');
+      f.fillStyle = baseColor; f.fillRect(0, 0, 16, 16);
+      f.fillStyle = accentColor; f.fillRect(0, 1, 16, 1); f.fillRect(0, 14, 16, 1);
+      // Reno centrado en el suéter de Malek
+      f.fillStyle = '#92400e';
+      f.fillRect(5, 7, 6, 4);
+      f.fillRect(7, 5, 4, 3);
+      f.fillStyle = '#fde68a';
+      f.fillRect(7, 3, 1, 2); f.fillRect(10, 3, 1, 2);
+      f.fillStyle = '#ef4444'; f.fillRect(10, 6, 1, 1);
+      f.fillStyle = '#78350f';
+      f.fillRect(5, 11, 1, 2); f.fillRect(10, 11, 1, 2);
+      return c;
+    }
+
+    function drawTreeSweater(baseColor, accentColor) {
+      const c = document.createElement('canvas'); c.width = 16; c.height = 16;
+      const f = c.getContext('2d');
+      f.fillStyle = baseColor; f.fillRect(0, 0, 16, 16);
+      f.fillStyle = accentColor; f.fillRect(0, 1, 16, 1); f.fillRect(0, 14, 16, 1);
+      // Arbolito centrado en el suéter de Judas
+      f.fillStyle = '#fde047'; f.fillRect(7, 3, 2, 1);
+      f.fillStyle = '#16a34a';
+      f.fillRect(7, 4, 2, 2);
+      f.fillRect(6, 6, 4, 2);
+      f.fillRect(5, 8, 6, 2);
+      f.fillRect(4, 10, 8, 2);
+      f.fillStyle = '#78350f'; f.fillRect(7, 12, 2, 2);
+      return c;
+    }
+
+    function makeXmasMalekHeadMats(THREE) {
+      const front = document.createElement('canvas'); front.width = 16; front.height = 16;
+      const f = front.getContext('2d');
+      f.fillStyle = '#f3cbb2'; f.fillRect(0, 0, 16, 16);
+      f.fillStyle = '#374151'; f.fillRect(0, 0, 16, 4);
+      f.fillStyle = '#090a0d'; f.fillRect(0, 5, 16, 3);
+      f.fillStyle = '#ffffff'; f.fillRect(3, 9, 2, 2); f.fillRect(11, 9, 2, 2);
+      f.fillStyle = '#1d4ed8'; f.fillRect(4, 9, 1, 2); f.fillRect(11, 9, 1, 2);
+      const side = document.createElement('canvas'); side.width = 16; side.height = 16;
+      const s = side.getContext('2d'); s.fillStyle = '#f3cbb2'; s.fillRect(0, 0, 16, 16); s.fillStyle = '#090a0d'; s.fillRect(0, 0, 16, 8);
+      const mF = new THREE.MeshStandardMaterial({ map: toTex(THREE, front), roughness: 0.65 });
+      const mS = new THREE.MeshStandardMaterial({ map: toTex(THREE, side), roughness: 0.65 });
+      return [mS, mS, mS, mS, mF, mS];
+    }
+
+    function makeXmasMalekSweaterMats(THREE) {
+      const front = drawReindeerSweater('#b91c1c', '#fde68a');
+      const side = new THREE.MeshStandardMaterial({ color: '#b91c1c', roughness: 0.78 });
+      const mF = new THREE.MeshStandardMaterial({ map: toTex(THREE, front), roughness: 0.78 });
+      return [side, side, side, side, mF, side];
+    }
+
+    function makeMalekSleeveTex(THREE) {
+      const c = document.createElement('canvas'); c.width = 8; c.height = 16;
+      const ctx = c.getContext('2d'); ctx.fillStyle = '#b91c1c'; ctx.fillRect(0, 0, 8, 16); ctx.fillStyle = '#f3cbb2'; ctx.fillRect(0, 13, 8, 3);
+      return toTex(THREE, c);
+    }
+
+    function makeXmasJudasHeadMats(THREE) {
+      const front = document.createElement('canvas'); front.width = 16; front.height = 16;
+      const f = front.getContext('2d');
+      f.fillStyle = '#f3ece8'; f.fillRect(0, 0, 16, 16);
+      f.fillStyle = '#cbd5e1'; f.fillRect(0, 0, 16, 4); f.fillStyle = '#f8fafc'; f.fillRect(0, 4, 16, 2);
+      f.fillStyle = '#ffffff'; f.fillRect(3, 9, 2, 2); f.fillRect(11, 9, 2, 2);
+      f.fillStyle = '#1d4ed8'; f.fillRect(4, 9, 1, 2); f.fillRect(11, 9, 1, 2);
+      const side = document.createElement('canvas'); side.width = 16; side.height = 16;
+      const s = side.getContext('2d'); s.fillStyle = '#f3ece8'; s.fillRect(0, 0, 16, 16); s.fillStyle = '#cbd5e1'; s.fillRect(0, 0, 16, 5);
+      const mF = new THREE.MeshStandardMaterial({ map: toTex(THREE, front), roughness: 0.65 });
+      const mS = new THREE.MeshStandardMaterial({ map: toTex(THREE, side), roughness: 0.65 });
+      return [mS, mS, mS, mS, mF, mS];
+    }
+
+    function makeXmasJudasSweaterMats(THREE) {
+      const front = drawTreeSweater('#15803d', '#dcfce7');
+      const side = new THREE.MeshStandardMaterial({ color: '#15803d', roughness: 0.78 });
+      const mF = new THREE.MeshStandardMaterial({ map: toTex(THREE, front), roughness: 0.78 });
+      return [side, side, side, side, mF, side];
+    }
+
+    function makeJudasSleeveTex(THREE) {
+      const c = document.createElement('canvas'); c.width = 8; c.height = 16;
+      const ctx = c.getContext('2d'); ctx.fillStyle = '#15803d'; ctx.fillRect(0, 0, 8, 16); ctx.fillStyle = '#f3ece8'; ctx.fillRect(0, 13, 8, 3);
+      return toTex(THREE, c);
+    }
+
+    function makeKittenHeadMats(THREE) {
+      const front = document.createElement('canvas'); front.width = 16; front.height = 16;
+      const f = front.getContext('2d');
+      f.fillStyle = '#cbd5e1'; f.fillRect(0, 0, 16, 16);
+      f.fillStyle = '#334155'; f.fillRect(0, 0, 6, 9); f.fillRect(10, 0, 6, 9);
+      f.fillStyle = '#f8fafc'; f.fillRect(6, 0, 4, 9);
+      f.fillStyle = '#0f172a'; f.fillRect(3, 7, 2, 2); f.fillRect(11, 7, 2, 2);
+      f.fillStyle = '#65a30d'; f.fillRect(2, 7, 1, 2); f.fillRect(13, 7, 1, 2);
+      f.fillStyle = '#db2777'; f.fillRect(7, 11, 2, 2);
+      const side = document.createElement('canvas'); side.width = 16; side.height = 16;
+      const s = side.getContext('2d'); s.fillStyle = '#334155'; s.fillRect(0, 0, 16, 10); s.fillStyle = '#cbd5e1'; s.fillRect(0, 10, 16, 6);
+      const mF = new THREE.MeshStandardMaterial({ map: toTex(THREE, front), roughness: 0.75 });
+      const mS = new THREE.MeshStandardMaterial({ map: toTex(THREE, side), roughness: 0.75 });
+      return [mS, mS, mS, mS, mF, mS];
+    }
+
+    function buildCharacter(THREE, { legMat, torsoMats, sleeveTex, headMats, name, signColor, x, z }) {
+      const root = new THREE.Group();
+      const body = new THREE.Group();
+      root.add(body);
+      const makeLeg = (px) => {
+        const pivot = new THREE.Group(); pivot.position.set(px, 0.72, 0);
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.72, 0.34), legMat); mesh.position.y = -0.36;
+        pivot.add(mesh); body.add(pivot); return pivot;
+      };
+      const legL = makeLeg(-0.18), legR = makeLeg(0.18);
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.92, 0.42), torsoMats); torso.position.set(0, 1.18, 0); body.add(torso);
+      const armMat = new THREE.MeshStandardMaterial({ map: sleeveTex, roughness: 0.75 });
+      const makeArm = (px) => {
+        const pivot = new THREE.Group(); pivot.position.set(px, 1.56, 0);
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.78, 0.28), armMat); mesh.position.y = -0.36;
+        pivot.add(mesh); body.add(pivot); return pivot;
+      };
+      const armL = makeArm(-0.52), armR = makeArm(0.52);
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.64, 0.64), headMats); head.position.set(0, 1.98, 0); body.add(head);
+      const nameSign = makeNameSignSprite(THREE, name, 'rgba(15, 23, 42, 0.88)', signColor);
+      root.add(nameSign);
+      root.position.set(x, 0, z);
+      root.userData.rig = { body, legL, legR, armL, armR, head, nameSign };
+      return root;
+    }
+
+    function initXmas() {
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color('#0c1530');
+      scene.fog = new THREE.FogExp2('#131f40', 0.0078);
+
+      const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 220);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      document.body.appendChild(renderer.domElement);
+
+      scene.add(new THREE.HemisphereLight('#7dd3fc', '#1e1b4b', 0.92));
+      const moon = new THREE.DirectionalLight('#bae6fd', 0.95);
+      moon.position.set(-26, 38, -20);
+      scene.add(moon);
+      const treeWarmLight = new THREE.PointLight('#fbbf24', 2.8, 36, 1.6);
+      treeWarmLight.position.set(0, 7.2, 0);
+      scene.add(treeWarmLight);
+
+      const colliders = [];
+      const addBoxCollider = (x, z, w, d) => {
+        colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2 });
+      };
+      function resolveCollisions(pos, radius = 0.68) {
+        for (let i = 0; i < colliders.length; i++) {
+          const c = colliders[i];
+          const nearX = Math.max(c.minX, Math.min(pos.x, c.maxX));
+          const nearZ = Math.max(c.minZ, Math.min(pos.z, c.maxZ));
+          const dx = pos.x - nearX, dz = pos.z - nearZ;
+          const distSq = dx * dx + dz * dz;
+          if (distSq < radius * radius) {
+            const dist = Math.sqrt(distSq) || 0.001;
+            const push = radius - dist;
+            pos.x += (dx / dist) * push;
+            pos.z += (dz / dist) * push;
+          }
+        }
+      }
+      function moveAndCollide(pos, vx, vz, dt, radius = 0.68) {
+        const steps = 2;
+        const hdt = dt / steps;
+        for (let s = 0; s < steps; s++) {
+          pos.x = THREE.MathUtils.clamp(pos.x + vx * hdt, -38, 38);
+          resolveCollisions(pos, radius);
+          pos.z = THREE.MathUtils.clamp(pos.z + vz * hdt, -38, 38);
+          resolveCollisions(pos, radius);
+        }
+      }
+
+      const parkFloor = new THREE.Mesh(
+        new THREE.BoxGeometry(88, 1.0, 88),
+        new THREE.MeshStandardMaterial({ map: makeParkGrassSnowTex(THREE, 24, 24), roughness: 0.94 })
+      );
+      parkFloor.position.set(0, -0.5, 0); scene.add(parkFloor);
+
+      const snowMats = makeSnowDirtMats(THREE);
+      [
+        [-28, -24, 8, 1.6, 8], [28, -26, 9, 2.0, 7], [-31, 18, 7, 1.8, 7], [30, 24, 8, 2.2, 8]
+      ].forEach(([x, z, w, h, d]) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), snowMats);
+        m.position.set(x, h / 2 - 0.1, z); scene.add(m);
+        addBoxCollider(x, z, w, d);
+      });
+
+      const cobbleMat = new THREE.MeshStandardMaterial({ map: makeCobbleTex(THREE, 18, 1), roughness: 0.88 });
+      const cobbleMat2 = new THREE.MeshStandardMaterial({ map: makeCobbleTex(THREE, 1, 18), roughness: 0.88 });
+      const p1 = new THREE.Mesh(new THREE.BoxGeometry(62, 0.14, 4.0), cobbleMat); p1.position.y = 0.07; scene.add(p1);
+      const p2 = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.14, 62), cobbleMat2); p2.position.y = 0.07; scene.add(p2);
+
+      [
+        [-7, 7], [7, 7], [-7, -7], [7, -7],
+        [-18, 2.8], [18, 2.8], [2.8, -18], [2.8, 18]
+      ].forEach(([lx, lz]) => {
+        const g = new THREE.Group();
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.36, 3.2, 0.36), new THREE.MeshStandardMaterial({ color: '#451a03' })); post.position.y = 1.6;
+        const box = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.76, 0.76), new THREE.MeshBasicMaterial({ color: '#fbbf24' })); box.position.y = 3.45;
+        g.add(post, box); g.position.set(lx, 0, lz); scene.add(g);
+        addBoxCollider(lx, lz, 0.72, 0.72);
+      });
+
+      const treeGroup = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.BoxGeometry(2.0, 2.8, 2.0), new THREE.MeshStandardMaterial({ color: '#5c3a21' })); trunk.position.y = 1.4; treeGroup.add(trunk);
+      addBoxCollider(0, 0, 2.6, 2.6);
+
+      const pineMat = new THREE.MeshStandardMaterial({ color: '#14532d', roughness: 0.86 });
+      const greenSquareDecoMat = new THREE.MeshBasicMaterial({ color: '#16a34a' });
+      [[7.2, 1.4, 3.2], [5.8, 1.4, 4.6], [4.5, 1.4, 6.0], [3.3, 1.4, 7.4], [2.2, 1.4, 8.8], [1.2, 1.1, 10.0]].forEach(([w, h, y]) => {
+        const layer = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), pineMat); layer.position.y = y; treeGroup.add(layer);
+        const r = w / 2 + 0.18;
+        [[r, 0], [-r, 0], [0, r], [0, -r]].forEach(([ox, oz]) => {
+          const deco = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.62), greenSquareDecoMat);
+          deco.position.set(ox, y, oz); treeGroup.add(deco);
+        });
+      });
+      scene.add(treeGroup);
+
+      const lightCoords = [
+        [3.1, 3.7, 2.4],
+        [-2.7, 5.4, 2.1],
+        [2.2, 7.3, 1.7]
+      ];
+      const lightMeshes = [], clickTargets = [];
+      lightCoords.forEach(([x, y, z], idx) => {
+        const m = new THREE.Mesh(
+          new THREE.SphereGeometry(0.66, 16, 16),
+          new THREE.MeshBasicMaterial({ color: '#f8fafc' })
+        );
+        m.position.set(x, y, z);
+        m.userData = { type: 'light', idx };
+        scene.add(m);
+        lightMeshes.push(m);
+        clickTargets.push(m);
+      });
+      const starTop = new THREE.Mesh(new THREE.OctahedronGeometry(0.88, 0), new THREE.MeshBasicMaterial({ color: '#e2e8f0' }));
+      starTop.position.set(0, 11.2, 0.5);
+      scene.add(starTop);
+
+      window.__setLightLit = (idx) => {
+        lightMeshes[idx].material.color.set('#ef4444');
+        lightMeshes[idx].scale.setScalar(1.28);
+      };
+      window.__igniteStar = () => {
+        starTop.material.color.set('#fef08a');
+        starTop.scale.setScalar(1.65);
+        treeWarmLight.intensity = 4.4;
+      };
+
+      const house = new THREE.Group();
+      const stripeMat = new THREE.MeshStandardMaterial({ map: makeCandyStripeTex(THREE) });
+      const walls = new THREE.Mesh(new THREE.BoxGeometry(11.6, 6.2, 9.6), new THREE.MeshStandardMaterial({ map: makeGingerWallTex(THREE), roughness: 0.85 }));
+      walls.position.y = 3.1; house.add(walls);
+      const win = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.2, 0.4), new THREE.MeshBasicMaterial({ color: '#fde68a' })); win.position.set(-2.5, 3.2, 4.85);
+      const win2 = win.clone(); win2.position.x = 2.5;
+      house.add(win, win2);
+      house.position.set(17, 0, -15); house.rotation.y = -0.35; scene.add(house);
+      addBoxCollider(17, -15, 13.0, 11.2);
+
+      const rinkX = 16.5, rinkZ = 10.5, rinkW = 15.2, rinkD = 11.6;
+      const pondGroup = new THREE.Group();
+      const ice = new THREE.Mesh(new THREE.BoxGeometry(rinkW, 0.22, rinkD), new THREE.MeshStandardMaterial({ map: makeIceTex(THREE), roughness: 0.14, metalness: 0.38 }));
+      ice.position.y = 0.11; pondGroup.add(ice);
+      const fenceMat = new THREE.MeshStandardMaterial({ color: '#78350f', roughness: 0.85 });
+      const fNorth = new THREE.Mesh(new THREE.BoxGeometry(rinkW + 0.6, 1.05, 0.36), fenceMat); fNorth.position.set(0, 0.58, -rinkD / 2 - 0.18);
+      const fSouth = fNorth.clone(); fSouth.position.z = rinkD / 2 + 0.18;
+      const fEast = new THREE.Mesh(new THREE.BoxGeometry(0.36, 1.05, rinkD + 0.4), fenceMat); fEast.position.set(rinkW / 2 + 0.18, 0.58, 0);
+      const fWestTop = new THREE.Mesh(new THREE.BoxGeometry(0.36, 1.05, 3.6), fenceMat); fWestTop.position.set(-rinkW / 2 - 0.18, 0.58, -4.0);
+      const fWestBot = fWestTop.clone(); fWestBot.position.z = 4.0;
+      pondGroup.add(fNorth, fSouth, fEast, fWestTop, fWestBot);
+      pondGroup.position.set(rinkX, 0, rinkZ); scene.add(pondGroup);
+      addBoxCollider(rinkX, rinkZ - rinkD / 2 - 0.18, rinkW + 0.8, 0.7);
+      addBoxCollider(rinkX, rinkZ + rinkD / 2 + 0.18, rinkW + 0.8, 0.7);
+      addBoxCollider(rinkX + rinkW / 2 + 0.18, rinkZ, 0.7, rinkD + 0.6);
+      addBoxCollider(rinkX - rinkW / 2 - 0.18, rinkZ - 4.0, 0.7, 3.8);
+      addBoxCollider(rinkX - rinkW / 2 - 0.18, rinkZ + 4.0, 0.7, 3.8);
+
+      const arch = new THREE.Group();
+      const pillarL = new THREE.Mesh(new THREE.BoxGeometry(1.6, 6.2, 1.6), stripeMat); pillarL.position.set(-3.6, 3.1, 0);
+      const pillarR = pillarL.clone(); pillarR.position.x = 3.6;
+      const crown = new THREE.Mesh(new THREE.BoxGeometry(8.8, 1.4, 1.7), stripeMat); crown.position.set(0, 6.8, 0);
+      arch.add(pillarL, pillarR, crown); arch.position.set(-16.5, 0, -6); arch.rotation.y = 0.5; scene.add(arch);
+      addBoxCollider(-19.6, -4.3, 2.0, 2.0);
+      addBoxCollider(-13.4, -7.7, 2.0, 2.0);
+
+      const pineDecor = (x, z, s = 1) => {
+        const g = new THREE.Group();
+        const t = new THREE.Mesh(new THREE.BoxGeometry(0.9 * s, 1.5 * s, 0.9 * s), new THREE.MeshStandardMaterial({ color: '#5c3a21' })); t.position.y = 0.75 * s;
+        const l1 = new THREE.Mesh(new THREE.BoxGeometry(3.6 * s, 1.2 * s, 3.6 * s), pineMat); l1.position.y = 2.0 * s;
+        const l2 = new THREE.Mesh(new THREE.BoxGeometry(2.6 * s, 1.1 * s, 2.6 * s), pineMat); l2.position.y = 3.1 * s;
+        const l3 = new THREE.Mesh(new THREE.BoxGeometry(1.7 * s, 1.0 * s, 1.7 * s), pineMat); l3.position.y = 4.1 * s;
+        g.add(t, l1, l2, l3);
+        [[1.86 * s, 2.0 * s], [1.36 * s, 3.1 * s], [0.92 * s, 4.1 * s]].forEach(([r, y], li) => {
+          [[r, 0], [-r, 0], [0, r], [0, -r]].forEach(([ox, oz], oi) => {
+            const mat = (li + oi) % 2 === 0 ? greenSquareDecoMat : new THREE.MeshBasicMaterial({ color: '#f8fafc' });
+            const b = new THREE.Mesh(new THREE.BoxGeometry(0.36 * s, 0.36 * s, 0.36 * s), mat);
+            b.position.set(ox, y, oz); g.add(b);
+          });
+        });
+        g.position.set(x, 0, z); scene.add(g);
+        addBoxCollider(x, z, 1.5 * s, 1.5 * s);
+      };
+      [
+        [-24, -22, 1.3], [-10, -28, 1.4], [4, -29, 1.2], [28, -26, 1.4], [32, -8, 1.2],
+        [-30, 10, 1.3], [-26, 26, 1.4], [-8, 30, 1.2], [12, 30, 1.3], [30, 25, 1.4]
+      ].forEach(([x, z, s]) => pineDecor(x, z, s));
+
+      const malek = buildCharacter(THREE, { legMat: new THREE.MeshStandardMaterial({ color: '#2b1116' }), torsoMats: makeXmasMalekSweaterMats(THREE), sleeveTex: makeMalekSleeveTex(THREE), headMats: makeXmasMalekHeadMats(THREE), name: 'Malek', signColor: '#fde047', x: 0, z: 10.5 });
+      const judas = buildCharacter(THREE, { legMat: new THREE.MeshStandardMaterial({ color: '#090a0d' }), torsoMats: makeXmasJudasSweaterMats(THREE), sleeveTex: makeJudasSleeveTex(THREE), headMats: makeXmasJudasHeadMats(THREE), name: 'Judas', signColor: '#86efac', x: 3.6, z: 8.2 });
+      scene.add(malek, judas);
+      let player = malek;
+
+      const kitten = new THREE.Group();
+      const kDarkMat = new THREE.MeshStandardMaterial({ color: '#334155' });
+      const kGreyMat = new THREE.MeshStandardMaterial({ color: '#94a3b8' });
+      const kWhiteMat = new THREE.MeshStandardMaterial({ color: '#f8fafc' });
+      const kRedMat = new THREE.MeshStandardMaterial({ color: '#dc2626' });
+      const kBody = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.34, 0.44), kDarkMat); kBody.position.set(0, 0.46, 0);
+      const kSweater = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.39, 0.48), kRedMat); kSweater.position.set(0.08, 0.47, 0);
+      const makePaw = (px, pz) => { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.32, 0.15), kGreyMat); leg.position.set(px, 0.16, pz); return leg; };
+      const kLegFL = makePaw(0.28, -0.14), kLegFR = makePaw(0.28, 0.14), kLegBL = makePaw(-0.28, -0.14), kLegBR = makePaw(-0.28, 0.14);
+      const kHead = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.34, 0.4), makeKittenHeadMats(THREE)); kHead.position.set(0.46, 0.66, 0);
+      const kHat = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.32, 6), kRedMat); kHat.position.set(0.43, 0.98, 0);
+      const kPom = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), kWhiteMat); kPom.position.set(0.43, 1.16, 0);
+      const kTailPivot = new THREE.Group(); kTailPivot.position.set(-0.42, 0.56, 0);
+      const kTailBase = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.09, 0.09), kDarkMat); kTailBase.position.set(-0.13, 0.04, 0); kTailBase.rotation.z = 0.32;
+      const kTailTip = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.09, 0.09), kGreyMat); kTailTip.position.set(-0.34, 0.18, 0); kTailTip.rotation.z = 0.72;
+      kTailPivot.add(kTailBase, kTailTip);
+      const kStolen = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.36, 0.36), new THREE.MeshStandardMaterial({ color: '#f59e0b' })); kStolen.position.set(0, 0.92, 0); kStolen.visible = false;
+      const kArrow = new THREE.Group();
+      const arrowShaft = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.55, 0.24), new THREE.MeshBasicMaterial({ color: '#fde047' })); arrowShaft.position.y = 0.32;
+      const arrowHead = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.55, 4), new THREE.MeshBasicMaterial({ color: '#ef4444' })); arrowHead.rotation.x = Math.PI; arrowHead.position.y = -0.1;
+      kArrow.add(arrowShaft, arrowHead); kArrow.position.set(0, 2.0, 0); kArrow.visible = false;
+      const kSign = makeNameSignSprite(THREE, 'Kitten', 'rgba(127, 29, 29, 0.88)', '#fca5a5');
+      kSign.scale.set(1.8, 0.45, 1);
+      kSign.position.set(0, 1.55, 0);
+      kitten.add(kBody, kSweater, kLegFL, kLegFR, kLegBL, kLegBR, kHead, kHat, kPom, kTailPivot, kStolen, kArrow, kSign);
+      kitten.position.set(-5.5, 0, 5.5); kitten.userData = { type: 'kitten' }; scene.add(kitten); clickTargets.push(kitten);
+
+      const kittenWaypoints = [
+        [-11, 6], [-18, -1], [-10, -14], [4, -18], [13, -6],
+        [8, 12], [-6, 17], [-20, 12], [24, 2], [-2, -23]
+      ];
+      let kittenWpIdx = 0;
+
+      const giftSpots = [
+        [-11, -8], [8.5, -6], [-12, 11], [7, 13], [0, -15],
+        [-21, 3], [24, -2], [-8, -22], [9, 22], [-17, -14]
+      ];
+      const giftCols = ['#ef4444', '#22c55e', '#f59e0b', '#38bdf8', '#ec4899'];
+      const gifts = giftSpots.map(([gx, gz], i) => {
+        const g = new THREE.Group();
+        const box = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.85, 0.85), new THREE.MeshStandardMaterial({ color: giftCols[i % giftCols.length] })); box.position.y = 0.46;
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.16, 0.92), new THREE.MeshStandardMaterial({ color: '#fef08a' })); rib.position.y = 0.48;
+        g.add(box, rib); g.position.set(gx, 0, gz); g.userData = { type: 'gift', idx: i, collected: false };
+        scene.add(g); clickTargets.push(g); return g;
+      });
+
+      const snowGeo = new THREE.BufferGeometry();
+      const snowCount = 320;
+      const snowArr = new Float32Array(snowCount * 3);
+      for (let i = 0; i < snowCount; i++) {
+        snowArr[i * 3] = (Math.random() - 0.5) * 68;
+        snowArr[i * 3 + 1] = Math.random() * 24;
+        snowArr[i * 3 + 2] = (Math.random() - 0.5) * 68;
+      }
+      snowGeo.setAttribute('position', new THREE.BufferAttribute(snowArr, 3));
+      const snowPts = new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: '#ffffff', size: 0.28 }));
+      scene.add(snowPts);
+
+      let velX = 0, velZ = 0;
+      window.__resetXmasScene = () => {
+        player = state.role === 'judas' ? judas : malek;
+        malek.position.set(state.role === 'malek' ? 0 : 3.6, 0, state.role === 'malek' ? 10.5 : 8.2);
+        judas.position.set(state.role === 'judas' ? 0 : 3.6, 0, state.role === 'judas' ? 10.5 : 8.2);
+        velX = 0; velZ = 0;
+        gifts.forEach((g) => { g.visible = true; g.userData.collected = false; });
+        kitten.position.set(-5.5, 0, 5.5); kittenWpIdx = 0; kStolen.visible = false; kArrow.visible = false;
+        treeWarmLight.intensity = 2.8;
+        starTop.material.color.set('#e2e8f0'); starTop.scale.setScalar(1);
+        lightMeshes.forEach((m) => { m.material.color.set('#f8fafc'); m.scale.setScalar(1); });
+      };
+
+      const keys = {};
+      window.addEventListener('keydown', (e) => {
+        const k = e.key.toLowerCase();
+        keys[k] = true;
+        if (k === 'p' && state.phase !== 'welcome' && state.phase !== 'setup') toggleSkateMode();
+      });
+      window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+
+      const joy = { active: false, id: null, x: 0, y: 0, max: 38 };
+      const zone = document.getElementById('joystick-zone'), knob = document.getElementById('joystick-knob');
+      function setJoy(cx, cy) {
+        const r = zone.getBoundingClientRect();
+        let dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
+        const d = Math.hypot(dx, dy);
+        if (d > joy.max) { dx = (dx / d) * joy.max; dy = (dy / d) * joy.max; }
+        knob.style.transform = `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px)`;
+        joy.x = d / joy.max < 0.12 ? 0 : dx / joy.max; joy.y = d / joy.max < 0.12 ? 0 : dy / joy.max;
+      }
+      function resetJoy() { joy.active = false; joy.id = null; joy.x = 0; joy.y = 0; knob.style.transform = 'translate(0,0)'; }
+      zone.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); joy.active = true; joy.id = e.pointerId; zone.setPointerCapture(e.pointerId); setJoy(e.clientX, e.clientY); });
+      zone.addEventListener('pointermove', (e) => { if (joy.active && e.pointerId === joy.id) { e.preventDefault(); setJoy(e.clientX, e.clientY); } });
+      zone.addEventListener('pointerup', (e) => { if (e.pointerId === joy.id) resetJoy(); });
+      zone.addEventListener('pointercancel', (e) => { if (e.pointerId === joy.id) resetJoy(); });
+
+      const btnSprint = document.getElementById('btn-sprint');
+      btnSprint.addEventListener('click', () => { state.sprint = !state.sprint; btnSprint.classList.toggle('active', state.sprint); });
+
+      let vy = 0, grounded = true;
+      document.getElementById('btn-jump').addEventListener('click', () => { if (grounded) { vy = 10.5; grounded = false; } });
+      window.addEventListener('keydown', (e) => { if (e.code === 'Space' && grounded) { vy = 10.5; grounded = false; } });
+
+      let camYaw = 0.35, camPitch = 0.36, orbiting = false, orbitId = null, dx0 = 0, dy0 = 0, lx = 0, ly = 0;
+      const raycaster = new THREE.Raycaster(), ndc = new THREE.Vector2();
+      renderer.domElement.addEventListener('pointerdown', (e) => {
+        orbiting = true; orbitId = e.pointerId; dx0 = lx = e.clientX; dy0 = ly = e.clientY;
+        try { renderer.domElement.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+      renderer.domElement.addEventListener('pointermove', (e) => {
+        if (!orbiting || e.pointerId !== orbitId) return;
+        camYaw -= (e.clientX - lx) * 0.006;
+        camPitch = THREE.MathUtils.clamp(camPitch + (e.clientY - ly) * 0.006, 0.12, 1.05);
+        lx = e.clientX; ly = e.clientY;
+      });
+      const endOrbit = (e) => {
+        if (e.pointerId !== orbitId) return;
+        orbiting = false; orbitId = null;
+        if (Math.hypot(e.clientX - dx0, e.clientY - dy0) > 10) return;
+        const rect = renderer.domElement.getBoundingClientRect();
+        ndc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        ndc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(ndc, camera);
+        const hits = raycaster.intersectObjects(clickTargets, true);
+        if (!hits.length) return;
+        let obj = hits[0].object;
+        while (obj && !obj.userData.type) obj = obj.parent;
+        if (!obj) return;
+        if (obj.userData.type === 'gift' && !obj.userData.collected && state.phase === 'gifts') {
+          if (state.kittenStolen && !state.kittenRecovered) {
+            showToast('¡Primero recuperá el regalo de Kitten!', 2000);
+            return;
+          }
+          if (player.position.distanceTo(obj.position) > 8.5) { showToast('Acercate un poco más al regalo.', 1500); return; }
+          obj.userData.collected = true; obj.visible = false; state.giftsCollected++;
+          XmasAudio.sfx('gift');
+          const reachedAllGifts = state.giftsCollected >= state.totalGifts && !(state.kittenStolen && !state.kittenRecovered);
+          if (state.giftsCollected === 4 && !state.kittenRecovered) {
+            state.kittenStolen = true; kStolen.visible = true; kArrow.visible = true;
+            showToast('¡Kitten robó un regalo! Es obligatorio atraparlo.', 2800);
+          } else if (state.giftsCollected === 6) {
+            unlockCard('gifts', true);
+          }
+          if (state.giftsCollected >= state.totalGifts) {
+            if (reachedAllGifts) state.phase = 'trivia';
+            updateHUD();
+            unlockCard('star', true, () => {
+              if (reachedAllGifts) {
+                showToast('¡10/10 regalos! Tocá las 3 luces circulares blancas.', 3000);
+              }
+            });
+          } else {
+            updateHUD();
+          }
+        } else if (obj.userData.type === 'kitten' && state.kittenStolen && !state.kittenRecovered) {
+          if (player.position.distanceTo(kitten.position) > 9.5) { showToast('Acercate a Kitten para recuperarlo.', 1500); return; }
+          state.kittenRecovered = true; state.kittenStolen = false; kStolen.visible = false; kArrow.visible = false;
+          XmasAudio.sfx('light');
+          updateHUD();
+          unlockCard('kitten', true, () => {
+            if (state.giftsCollected >= state.totalGifts) {
+              state.phase = 'trivia';
+              updateHUD();
+            }
+          });
+        } else if (obj.userData.type === 'light') {
+          onLightClicked(obj.userData.idx);
+        }
+      };
+      renderer.domElement.addEventListener('pointerup', endOrbit);
+      renderer.domElement.addEventListener('pointercancel', endOrbit);
+
+      let prev = performance.now(), t = 0, walkPhase = 0;
+      function loop(now) {
+        requestAnimationFrame(loop);
+        const dt = Math.min((now - prev) / 1000, 0.05);
+        prev = now;
+        if (state.timerPaused) {
+          renderer.render(scene, camera);
+          return;
+        }
+        t += dt;
+
+        const posAttr = snowGeo.attributes.position;
+        for (let i = 0; i < snowCount; i++) {
+          posAttr.array[i * 3 + 1] -= dt * 2.5;
+          if (posAttr.array[i * 3 + 1] < 0) posAttr.array[i * 3 + 1] = 24;
+        }
+        posAttr.needsUpdate = true;
+
+        if (state.phase === 'gifts' || state.phase === 'trivia') {
+          state.timeLeft -= dt;
+          if (state.timeLeft <= 0) {
+            state.timeLeft = 0;
+            showGameOverModal('Se acabó el tiempo antes de terminar el rescate.');
+          }
+          if (state.gustTimer > 0) {
+            state.gustTimer -= dt;
+            if (state.gustTimer <= 0) document.getElementById('gust-banner').style.display = 'none';
+          } else {
+            state.gustCooldown -= dt;
+            if (state.gustCooldown <= 0) {
+              state.gustTimer = state.difficulty === 'hard' ? 3.4 : 2.5;
+              state.gustCooldown = state.difficulty === 'hard' ? 7.5 : 11.5;
+              const ang = Math.random() * Math.PI * 2;
+              state.gustDir = { x: Math.cos(ang), z: Math.sin(ang) };
+              document.getElementById('gust-banner').style.display = 'block';
+            }
+          }
+          updateHUD();
+        }
+
+        const wp = kittenWaypoints[kittenWpIdx];
+        let kdx = wp[0] - kitten.position.x, kdz = wp[1] - kitten.position.z;
+        let kDist = Math.hypot(kdx, kdz);
+        if (kDist < 1.6) {
+          kittenWpIdx = (kittenWpIdx + 1) % kittenWaypoints.length;
+        } else {
+          let kvx = 0, kvz = 0;
+          if (state.kittenStolen && !state.kittenRecovered) {
+            const awayX = kitten.position.x - player.position.x, awayZ = kitten.position.z - player.position.z;
+            const awayLen = Math.hypot(awayX, awayZ) || 1;
+            const zig = Math.sin(t * 7.5) * 0.65;
+            kdx = kdx / kDist + (awayX / awayLen) * 0.85 - (awayZ / awayLen) * zig;
+            kdz = kdz / kDist + (awayZ / awayLen) * 0.85 + (awayX / awayLen) * zig;
+            const len = Math.hypot(kdx, kdz) || 1;
+            const kSpeed = state.difficulty === 'hard' ? 9.6 : 7.8;
+            kvx = (kdx / len) * kSpeed; kvz = (kdz / len) * kSpeed;
+          } else {
+            kvx = (kdx / kDist) * 3.2; kvz = (kdz / kDist) * 3.2;
+          }
+          kitten.rotation.y = lerpAngle(kitten.rotation.y, -Math.atan2(kvz, kvx), 1 - Math.exp(-9 * dt));
+          moveAndCollide(kitten.position, kvx, kvz, dt, 0.55);
+        }
+
+        if (kArrow.visible) kArrow.position.y = 2.0 + Math.sin(t * 6.5) * 0.35;
+        const pawSwing = Math.sin(t * (state.kittenStolen ? 16 : 6.5)) * (state.kittenStolen ? 0.62 : 0.25);
+        kLegFL.rotation.z = pawSwing; kLegBR.rotation.z = pawSwing;
+        kLegFR.rotation.z = -pawSwing; kLegBL.rotation.z = -pawSwing;
+        kTailPivot.rotation.y = Math.sin(t * 4.2) * 0.32;
+
+        const onIce = Math.abs(player.position.x - rinkX) <= rinkW / 2 + 0.4 && Math.abs(player.position.z - rinkZ) <= rinkD / 2 + 0.4;
+        const skating = state.skateMode || onIce;
+
+        let moving = false, sprinting = false;
+        if (state.phase === 'gifts' || state.phase === 'trivia' || state.phase === 'done') {
+          let lxIn = joy.x, lzIn = joy.y;
+          if (keys['w'] || keys['arrowup']) lzIn -= 1;
+          if (keys['s'] || keys['arrowdown']) lzIn += 1;
+          if (keys['a'] || keys['arrowleft']) lxIn -= 1;
+          if (keys['d'] || keys['arrowright']) lxIn += 1;
+          const mag = Math.hypot(lxIn, lzIn);
+          if (mag > 1) { lxIn /= mag; lzIn /= mag; }
+          const fwdX = -Math.sin(camYaw), fwdZ = -Math.cos(camYaw), rightX = Math.cos(camYaw), rightZ = -Math.sin(camYaw);
+          const wx = (-lzIn) * fwdX + lxIn * rightX, wz = (-lzIn) * fwdZ + lxIn * rightZ;
+          sprinting = Boolean(keys['shift'] || state.sprint);
+          const maxSpeed = sprinting ? 20.5 : (skating ? 13.8 : 10.8);
+          const accel = skating ? 4.4 : 15.5;
+          velX = THREE.MathUtils.lerp(velX, wx * maxSpeed, 1 - Math.exp(-accel * dt));
+          velZ = THREE.MathUtils.lerp(velZ, wz * maxSpeed, 1 - Math.exp(-accel * dt));
+          const gustPush = state.gustTimer > 0 ? (state.difficulty === 'hard' ? 4.4 : 2.8) : 0;
+          moveAndCollide(player.position, velX + state.gustDir.x * gustPush, velZ + state.gustDir.z * gustPush, dt, 0.68);
+          if (mag > 0.08 || (skating && Math.hypot(velX, velZ) > 1.2)) {
+            moving = true;
+            if (mag > 0.08) player.rotation.y = lerpAngle(player.rotation.y, Math.atan2(wx, wz), 1 - Math.exp(-14 * dt));
+          }
+          vy -= 26 * dt; player.position.y += vy * dt;
+          if (player.position.y <= 0) { player.position.y = 0; vy = 0; grounded = true; }
+        }
+
+        const rig = player.userData.rig;
+        if (rig) {
+          if (moving) {
+            walkPhase += dt * (skating ? 7.5 : (sprinting ? 19.5 : 11.2));
+            const swing = skating ? 0.25 : Math.sin(walkPhase) * (sprinting ? 1.05 : 0.66);
+            rig.legL.rotation.x = THREE.MathUtils.lerp(rig.legL.rotation.x, swing, 1 - Math.exp(-16 * dt));
+            rig.legR.rotation.x = THREE.MathUtils.lerp(rig.legR.rotation.x, -swing, 1 - Math.exp(-16 * dt));
+            rig.armL.rotation.x = THREE.MathUtils.lerp(rig.armL.rotation.x, skating ? -0.35 : -swing * 0.92, 1 - Math.exp(-16 * dt));
+            rig.armR.rotation.x = THREE.MathUtils.lerp(rig.armR.rotation.x, skating ? 0.35 : swing * 0.92, 1 - Math.exp(-16 * dt));
+          } else {
+            rig.legL.rotation.x *= 0.82; rig.legR.rotation.x *= 0.82;
+            rig.armL.rotation.x *= 0.82; rig.armR.rotation.x *= 0.82;
+          }
+        }
+
+        const dist = 14.5;
+        camera.position.lerp(new THREE.Vector3(
+          player.position.x + Math.sin(camYaw) * Math.cos(camPitch) * dist,
+          player.position.y + 2.4 + Math.sin(camPitch) * dist,
+          player.position.z + Math.cos(camYaw) * Math.cos(camPitch) * dist
+        ), 1 - Math.exp(-10 * dt));
+        camera.lookAt(player.position.x, player.position.y + 1.8, player.position.z);
+        renderer.render(scene, camera);
+      }
+      requestAnimationFrame(loop);
+
+      window.addEventListener('resize', () => {
+        syncInputMode();
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    }
+
+    loadThree(0, initXmas);
+  </script>
+</body>
+</html>
